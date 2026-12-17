@@ -1,19 +1,26 @@
-FROM --platform=$BUILDPLATFORM node:24-alpine AS build
+ARG NODE_IMAGE=node:24.22.1-alpine
+
+FROM ${NODE_IMAGE} AS runner
 WORKDIR /app
 
-COPY package*.json ./
-RUN npm install
-COPY . .
-RUN npm run build
+ENV APP_ENV=${APP_ENV}
 
-FROM node:24-alpine
-WORKDIR /app
-ENV NODE_ENV=production HOSTNAME=0.0.0.0 PORT=3000
+ENV NODE_ENV=production
+ENV NEXT_TELEMETRY_DISABLED=1
 
-COPY --from=build /app/.next/standalone ./
-COPY --from=build /app/.next/static ./.next/static
+RUN addgroup -S -g 1001 nodejs \
+  && adduser -S -u 1001 -G nodejs itleader
 
-USER node
+COPY .next/standalone ./standalone
+COPY .next/static ./standalone/.next/static
+COPY public ./standalone/public
+
+RUN chown -R itleader:nodejs /app
+USER itleader
+
 EXPOSE 3000
+ENV PORT=3000
+ENV HOSTNAME=0.0.0.0
 
-CMD ["node", "server.js"]
+ENTRYPOINT []
+CMD ["node", "--max-http-header-size=65536", "standalone/server.js"]
