@@ -1,7 +1,7 @@
 export const dynamic = "force-dynamic";
 
 export default async function Home() {
-  const url = process.env.BACKEND_URL || "http://localhost:8080";
+  const url = process.env.BACKEND_API_URL || "http://localhost:8080";
   let message: string = "백엔드에 연결할 수 없습니다";
   try {
     const res = await fetch(`${url}/api/hello`, { cache: "no-store" });
