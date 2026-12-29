@@ -10,8 +10,8 @@ export default async function Home() {
 
   return (
     <main>
-      <h1>Next.js 프론트엔드</h1>
-      <p>백엔드 응답: {message}</p>
+      <h1>Next.js 프론트 엔드</h1>
+      <p>백엔드 응답준비 : {message}</p>
     </main>
   );
 }
