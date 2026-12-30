@@ -1,9 +1,61 @@
-import type { NextAuthOptions } from "next-auth";
+import type { NextAuthOptions, User } from "next-auth";
 import CredentialsProvider from "next-auth/providers/credentials";
+import GoogleProvider from "next-auth/providers/google";
 import { serverEnv } from "../config/env";
+import { ROUTES } from "../config/routes";
 import { buildSafeBackendUrl } from "../lib/serverApi";
 import type { ApiResponse } from "../lib/types/common";
 import type { AuthResponse } from "../lib/types/auth";
+
+type GoogleExchangeResult =
+  | { ok: true; data: AuthResponse }
+  | { ok: false; errorCode: string };
+
+/**
+ * [구글 OIDC ID Token 교환]
+ * NextAuth 서버가 Google에서 받은 id_token을 Spring Boot(/api/v1/auth/google)로 전달해
+ * 검증 자동가입/연동 후 자체 JWT AccessToken과 사용자 프로필을 받아옵니다.
+ **/
+async function exchangeGoogleIdToken(
+  idToken: string,
+): Promise<GoogleExchangeResult> {
+  try {
+    const res = await fetch(`${serverEnv.backendApiUrl}/api/v1/auth/google`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ idToken }),
+      cache: "no-store",
+      signal: AbortSignal.timeout(serverEnv.apiTimeoutMs),
+    });
+
+    const rawText = await res.text();
+    const json = (() => {
+      try {
+        return JSON.parse(rawText) as ApiResponse<AuthResponse>;
+      } catch {
+        return null;
+      }
+    })();
+
+    if (!res.ok || !json?.success || !json.data) {
+      console.error("[GoogleAuth] 백엔드 응답 실패:", {
+        url: `${serverEnv.backendApiUrl}/api/v1/auth/google`,
+        status: res.status,
+        body: rawText,
+      });
+      return {
+        ok: false,
+        errorCode:
+          res.status === 403 ? "GoogleAccountBlocked" : "GoogleAuthFailed",
+      };
+    }
+
+    return { ok: true, data: json.data };
+  } catch (err) {
+    console.error("[GoogleAuth] 백엔드 호출 예외:", err);
+    return { ok: false, errorCode: "GoogleAuthFailed" };
+  }
+}
 
 /**
  * [NextAuth 전체 인증 설정]
@@ -80,9 +132,53 @@ export const authOptions: NextAuthOptions = {
         };
       },
     }),
-    // Step 2에서 GoogleProvider 추가 예정
+
+    // GoogleProvider
+    GoogleProvider({
+      clientId: process.env.GOOGLE_CLIENT_ID || "",
+      clientSecret: process.env.GOOGLE_CLIENT_SECRET || "",
+      authorization: {
+        params: {
+          prompt: "select_account",
+        },
+      },
+    }),
   ],
   callbacks: {
+    async signIn({ user, account }) {
+      if (account?.provider !== "google") {
+        return true;
+      }
+
+      if (!account.id_token) {
+        return `${ROUTES.LOGIN}?error=GoogleTokenMissing`;
+      }
+
+      const exchanged = await exchangeGoogleIdToken(account.id_token);
+      if (!exchanged.ok) {
+        return `${ROUTES.LOGIN}?error=${exchanged.errorCode}`;
+      }
+
+      const { accessToken, expiresInMs, user: profile } = exchanged.data;
+      Object.assign(user, {
+        id: String(profile.userId),
+        userId: profile.userId,
+        email: profile.email,
+        userName: profile.userName,
+        nickname: profile.nickname,
+        profileImage: profile.profileImage,
+        postalCode: profile.postalCode,
+        roadAddress: profile.roadAddress,
+        jibunAddress: profile.jibunAddress,
+        detailAddress: profile.detailAddress,
+        roleCode: profile.roleCode,
+        roleLevel: profile.roleLevel,
+        accessToken,
+        accessTokenExpiresAt: Date.now() + expiresInMs,
+      } satisfies User);
+
+      return true;
+    },
     /**
      * JWT 쿠키 생성/갱신 콜백
      * 최초 로그인 시 authorize()가 반환한 user 정보를 암호화된 JWT 토큰 페이로드에 저장합니다.
