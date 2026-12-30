@@ -1,0 +1,32 @@
+@import "tailwindcss";
+
+/* config/theme.ts와 1:1로 맞춘 화이트 톤 CSS 디자인 토큰 */
+:root {
+  --surface-page: #f8f9fa;
+  --surface-card: #ffffff;
+  --surface-muted: #f9fafb;
+  --border-subtle: #e5e7eb;
+  --border-input: #d1d5db;
+  --text-primary: #111827;
+  --text-secondary: #6b7280;
+  --text-muted: #9ca3af;
+  --accent-dark: #18181b;
+  --accent-blue: #2563eb;
+}
+
+html,
+body {
+  background-color: var(--surface-page);
+  color: var(--text-primary);
+  font-family:
+    "Pretendard Variable",
+    Pretendard,
+    "Inter",
+    -apple-system,
+    BlinkMacSystemFont,
+    "Apple SD Gothic Neo",
+    "Noto Sans KR",
+    sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
