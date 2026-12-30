@@ -29,7 +29,7 @@ export function buildSafeBackendUrl(path: string, queryString = ""): URL {
     throw new Error("접근이 제한된 API 경로입니다.");
   }
 
-  const base = new URL(serverEnv.backendApiURl);
+  const base = new URL(serverEnv.backendApiUrl);
   const target = new URL(`${normalized}${queryString}`, base);
 
   // 파서 차이(parser differential)로 호스트가 바뀌는 SSRF 공격 최종 차단
