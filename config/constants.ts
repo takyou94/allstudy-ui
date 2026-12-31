@@ -23,3 +23,12 @@ export const ROLE_LEVEL = {
  * SSRF 및 /actuator 같은 내부 관리 경로 노출을 막기 위해 /api/v1/ 허위만 중계를 허용
  **/
 export const ALLOWED_PROXY_PREFIXES = ["/api/v1/"] as const;
+
+/**
+ * [기본 '준비중' 이미지 경로 상수]
+ * 업로드된 PNG/JPG/GIF가 없거나 파일 로딩에 실패하면 MediaFrame이 이 경로로 자동 풀백합니다.
+ **/
+export const DEFAULT_PLACEHOLDER = {
+  IMAGE: "/images/placeholder-image.svg",
+  GIF: "/images/placeholder-gif.svg",
+} as const;

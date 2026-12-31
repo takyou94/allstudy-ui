@@ -4,3 +4,12 @@ export interface ApiResponse<T> {
   data: T;
   message: string;
 }
+
+/** Spring Boot 페이징 목록 공통 응답 형식 (PageResponse.java와 1:1 매핑) */
+export interface PageResponse<T> {
+  items: T[];
+  page: number;
+  size: number;
+  totalCount: number;
+  totalPages: number;
+}
